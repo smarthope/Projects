@@ -22,6 +22,12 @@ import javax.swing.table.DefaultTableModel;
 import models.Personnel;
 
 public class PersonnelFrame extends JFrame {
+    private enum FormMode {
+        VIEW,
+        ADD,
+        UPDATE
+    }
+
     private final PersonnelDAO dao = new PersonnelDAO();
     private final DefaultTableModel tableModel = new DefaultTableModel(
             new Object[] {"ID", "Employee #", "Name", "Department", "Position", "Status"}, 0) {
@@ -29,6 +35,8 @@ public class PersonnelFrame extends JFrame {
     };
     private final JTable table = new JTable(tableModel);
     private final Map<String, JTextField> fields = new LinkedHashMap<>();
+    private FormMode formMode = FormMode.VIEW;
+    private Integer editingId;
 
     public PersonnelFrame() {
         super("Human Resource Information System");
@@ -40,7 +48,6 @@ public class PersonnelFrame extends JFrame {
         form.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         addField(form, "Employee #");
-        fields.get("Employee #").setEnabled(false);
         addField(form, "First Name");
         addField(form, "Middle Name");
         addField(form, "Last Name");
@@ -74,10 +81,12 @@ public class PersonnelFrame extends JFrame {
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT));
         JButton add = new JButton("Add");
         JButton update = new JButton("Update");
+        JButton save = new JButton("Save");
         JButton delete = new JButton("Remove");
-        JButton clear = new JButton("Clear");
         JButton refresh = new JButton("Refresh");
-        buttons.add(add); buttons.add(update); buttons.add(delete); buttons.add(clear); buttons.add(refresh);
+        JButton close = new JButton("Close");
+        buttons.add(add); buttons.add(update); buttons.add(save); buttons.add(delete);
+        buttons.add(refresh); buttons.add(close);
         south.add(buttons, BorderLayout.NORTH);
 
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -88,17 +97,18 @@ public class PersonnelFrame extends JFrame {
         south.add(tablePane, BorderLayout.CENTER);
         add(south, BorderLayout.CENTER);
 
-        add.addActionListener(e -> addPersonnel());
-        update.addActionListener(e -> updatePersonnel());
+        add.addActionListener(e -> startAddMode());
+        update.addActionListener(e -> startUpdateMode());
+        save.addActionListener(e -> savePersonnel());
         delete.addActionListener(e -> deletePersonnel());
-        clear.addActionListener(e -> clearForm());
         refresh.addActionListener(e -> refreshTable());
+        close.addActionListener(e -> dispose());
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) loadSelectedPersonnel();
         });
 
         refreshTable();
-        setNextEmployeeNumber();
+        setViewMode();
     }
 
     private void addField(JPanel panel, String label) {
@@ -112,10 +122,53 @@ public class PersonnelFrame extends JFrame {
 
     private String get(String label) { return fields.get(label).getText().trim(); }
 
+    private void setFieldsEnabled(boolean enabled) {
+        for (Map.Entry<String, JTextField> entry : fields.entrySet()) {
+            if (entry.getKey().equals("Employee #")) {
+                entry.getValue().setEnabled(false);
+            } else {
+                entry.getValue().setEnabled(enabled);
+            }
+        }
+    }
+
+    private void setViewMode() {
+        formMode = FormMode.VIEW;
+        editingId = null;
+        setFieldsEnabled(false);
+    }
+
     private void clearForm() {
         fields.values().forEach(field -> field.setText(""));
         table.clearSelection();
+        editingId = null;
+        setViewMode();
+    }
+
+    private void startAddMode() {
+        fields.values().forEach(field -> field.setText(""));
+        table.clearSelection();
+        editingId = null;
+        formMode = FormMode.ADD;
+        setFieldsEnabled(true);
         setNextEmployeeNumber();
+        fields.get("First Name").requestFocusInWindow();
+    }
+
+    private void startUpdateMode() {
+        int row = table.getSelectedRow();
+        if (row < 0) {
+            JOptionPane.showMessageDialog(this, "Select a record to update.");
+            return;
+        }
+        if (formMode == FormMode.ADD) {
+            JOptionPane.showMessageDialog(this, "Save or clear the new record before editing another record.");
+            return;
+        }
+        editingId = (Integer) tableModel.getValueAt(row, 0);
+        formMode = FormMode.UPDATE;
+        setFieldsEnabled(true);
+        fields.get("First Name").requestFocusInWindow();
     }
 
     private void setNextEmployeeNumber() {
@@ -151,39 +204,44 @@ public class PersonnelFrame extends JFrame {
         catch (Exception ex) { throw new IllegalArgumentException(label + " must use YYYY-MM-DD format."); }
     }
 
-    private void addPersonnel() {
-        try {
-            Personnel personnel = buildPersonnel();
-            if (dao.insert(personnel)) {
-                JOptionPane.showMessageDialog(this, "Personnel record added.");
-                clearForm(); refreshTable();
-            }
-        } catch (Exception ex) { showError(ex); }
-    }
+    private void savePersonnel() {
+        if (formMode == FormMode.VIEW) {
+            JOptionPane.showMessageDialog(this, "Choose Add or Update before entering data.");
+            return;
+        }
 
-    private void updatePersonnel() {
-        int row = table.getSelectedRow();
-        if (row < 0) { JOptionPane.showMessageDialog(this, "Select a record to update."); return; }
         try {
             Personnel personnel = buildPersonnel();
-            personnel.setId((Integer) tableModel.getValueAt(row, 0));
-            if (dao.update(personnel)) {
-                JOptionPane.showMessageDialog(this, "Personnel record updated.");
-                refreshTable();
+            if (formMode == FormMode.ADD) {
+                if (dao.insert(personnel)) {
+                    JOptionPane.showMessageDialog(this, "Personnel record added.");
+                    clearForm();
+                    refreshTable();
+                }
+            } else {
+                personnel.setId(editingId);
+                if (dao.update(personnel)) {
+                    JOptionPane.showMessageDialog(this, "Personnel record updated.");
+                    clearForm();
+                    refreshTable();
+                }
             }
-        } catch (Exception ex) { showError(ex); }
+        } catch (Exception ex) {
+            showError(ex);
+        }
     }
 
     private void deletePersonnel() {
         int row = table.getSelectedRow();
-        if (row < 0) { JOptionPane.showMessageDialog(this, "Select a record to delete."); return; }
+        if (row < 0) { JOptionPane.showMessageDialog(this, "Select a record to remove."); return; }
         int id = (Integer) tableModel.getValueAt(row, 0);
         int confirm = JOptionPane.showConfirmDialog(this, "Delete this personnel record?", "Confirm Delete", JOptionPane.YES_NO_OPTION);
         if (confirm != JOptionPane.YES_OPTION) return;
         try {
             if (dao.delete(id)) {
-                JOptionPane.showMessageDialog(this, "Personnel record deleted.");
-                clearForm(); refreshTable();
+                JOptionPane.showMessageDialog(this, "Personnel record removed.");
+                clearForm();
+                refreshTable();
             }
         } catch (SQLException ex) { showError(ex); }
     }
@@ -195,10 +253,17 @@ public class PersonnelFrame extends JFrame {
                 tableModel.addRow(new Object[] {p.getId(), p.getEmployeeNumber(), p.getFullName(),
                         p.getDepartment(), p.getPosition(), p.getIsActive() ? "Active" : "Inactive"});
             }
+            if (tableModel.getRowCount() > 0) {
+                table.setRowSelectionInterval(0, 0);
+                table.scrollRectToVisible(table.getCellRect(0, 0, true));
+            } else {
+                clearForm();
+            }
         } catch (SQLException ex) { showError(ex); }
     }
 
     private void loadSelectedPersonnel() {
+        if (formMode != FormMode.VIEW) return;
         int row = table.getSelectedRow();
         if (row < 0) return;
         try {

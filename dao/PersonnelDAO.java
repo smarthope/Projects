@@ -1,14 +1,13 @@
 package dao;
 
-import models.Personnel;
 import database.DatabaseConnection;
-
-import java.time.LocalDate;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.LocalDate;
+import models.Personnel;
 
 public class PersonnelDAO {
 
@@ -344,12 +343,13 @@ public class PersonnelDAO {
     /**
      * Generates the next employee number based on the highest existing employee number.
      *
-     * @return the next employee number in EMP-0001 format
+     * @return the next employee number in EMP-YYYY-NNN format
      * @throws SQLException if database access fails
      */
     public String getNextEmployeeNumber() throws SQLException {
         String sql = "SELECT employee_number FROM personnel";
         int highestNumber = 0;
+        String currentYear = String.valueOf(LocalDate.now().getYear());
 
         try (Connection conn = DatabaseConnection.getConnection();
                 PreparedStatement stmt = conn.prepareStatement(sql);
@@ -361,18 +361,32 @@ public class PersonnelDAO {
                     continue;
                 }
 
-                String digits = employeeNumber.replaceAll("[^0-9]", "");
-                if (!digits.isEmpty()) {
+                // Standard format: EMP-YYYY-NNN
+                String[] parts = employeeNumber.split("-");
+                if (parts.length == 3 && parts[0].equals("EMP")
+                        && parts[1].equals(currentYear)) {
                     try {
-                        highestNumber = Math.max(highestNumber, Integer.parseInt(digits));
+                        highestNumber = Math.max(highestNumber, Integer.parseInt(parts[2]));
                     } catch (NumberFormatException ignored) {
-                        // Ignore employee numbers that do not contain a usable numeric suffix.
+                        // Ignore unusable suffixes.
+                    }
+                    continue;
+                }
+
+                // Legacy format: EMPYYYYNNN (for example, EMP2026080)
+                if (employeeNumber.startsWith("EMP" + currentYear)
+                        && employeeNumber.length() > ("EMP" + currentYear).length()) {
+                    String suffix = employeeNumber.substring(("EMP" + currentYear).length());
+                    try {
+                        highestNumber = Math.max(highestNumber, Integer.parseInt(suffix));
+                    } catch (NumberFormatException ignored) {
+                        // Ignore unusable suffixes.
                     }
                 }
             }
         }
 
-        return String.format("EMP-%04d", highestNumber + 1);
+        return String.format("EMP-%s-%03d", currentYear, highestNumber + 1);
     }
 
     private Personnel mapResultSetToPersonnel(ResultSet rs) throws SQLException {
