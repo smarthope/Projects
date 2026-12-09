@@ -2,147 +2,41 @@
 
 ## 1. Project Overview
 
-The **Human Resource Information System (HRIS)** is a Java-based application intended for CSCC20 class of 2026-2027, to demonstrate Object-Oriented Programming concepts: Encapsulation, Abstraction, Inheritance, and Polymorphism.
+The **Human Resource Information System (HRIS)** is a Java-based application intended for CSCC20 class of 2026-2027, demonstrating encapsulation, abstraction, inheritance, and polymorphism.
 
-The project's main goal is to create a HR management system for an organization, school, or company. It allows users to perform basic HR operations such as adding, removing, and updating personnel records, as well as managing personnel information.
+The application provides centralized personnel management, including adding, updating, deleting, and viewing employee records.
 
-## 2. Project Objectives
+## 2. Technologies Used
 
-The primary objectives of this project are to:
+| Technology | Purpose |
+|---|---|
+| Java | Primary programming language |
+| Java AWT | Graphical user interface |
+| SQLite | Relational database |
+| JDBC | Database operations |
+| JavaDoc | API documentation |
 
-- Develop a centralized system for managing personnel information.
-- Implement Object-Oriented Programming principles, including encapsulation, inheritance, abstraction, and polymorphism.
-
-- Implement database operations using Java Database Connectivity (JDBC).
-- Separate application logic, database operations, and user interface components.
-- Provide a foundation for developing additional HRIS modules.
-
-## 3. Technologies Used
-
-| Technology | Purpose  |
-|---         |---       |
-| Java       | Primary programming language |
-| Java AWT   | Graphical user interface |
-| SQLite     | Relational database |
-| JavaDoc    | API documentation |
-
-## 4. System Architecture
-
-The application follows a layered architecture to separate responsibilities.
-
-| Layer                 | Responsibility    |
-|---                    |---                |
-| Application (`app`)   | Application entry point and initialization |
-| Models (`models`)     | Represents system entities and their attributes |
-| Services (`services`) | Implements business rules and application logic |
-| DAO (`dao`)           | Handles database operations |
-| Database (`database`) | Manages database connections and initialization |
-| UI (`ui`)             | Provides graphical user interface components |
-
-
-## 5. Project Structure
-
-The project is organized into the following directories:
+## 3. Project Structure
 
 ```text
-HRIS/
-│
-├── src/
-│   └── app/
-│       └── Main.java
-│
-├── models/
-│   ├── Person.java
-│   ├── Personnel.java
-│   ├── ...
-│   └── AdminStaff.java
-│
-├── dao/
-│   └── PersonnelDAO.java
-│
-├── resources/
-│   ├── images/
-│   └── icons/
-│
-├── database/
-│   └── The database file
-│
-├── bin/
-│   └── Compiled Java classes
-│
-├── docs/
-│   └── Generated JavaDoc documentation
-│
-└── README.md
+models/     Person and Personnel classes
+dao/        Database CRUD operations
+database/   SQLite connection and initialization
+ui/         AWT graphical interface
+src/app/    Application entry point
 ```
 
-## 6. Object-Oriented Design
+## 4. Getting Started
 
-The system uses an inheritance hierarchy to represent individuals and employees.
+Compile the project:
 
-Person (Abstract Class)
-
-Represents a human individual and contains common personal and contact information.
-
-**Personnel (Concrete Class)**
-
-Extends Person and introduces employment-related information, including:
-
-- Employee number
-- Position 
-- Department
-- Hire date
-- Employment status
-- Government identification numbers
-- Emergency contact information
-
-**Personnel Subclasses**
-
-The system can accommodate different personnel categories through inheritance.
-
-- Teacher
-- AdminStaff
-
-These subclasses can introduce attributes and methods specific to their respective personnel categories.
-
-## 7. Getting Started
-
-### Prerequisites
-
-Before running the application, you will need to have the following installed on your computer:
-
-- Java Development Kit (JDK 17 or later recommended).
-- Java compiler (javac).
-- Java runtime (java).
-- git (https://git-scm.com/)
-- account in github (https://github.com)
-
-
-### Project Compilation
-
-Open terminal (or cmd), and go to the project folder and run the following:
-
-```
-javac -cp "lib/sqlite-jdbc-3.54.1.0.jar" \
--d bin \
--sourcepath . \
-$(find models database dao services ui src -name "*.java")
+```powershell
+New-Item -ItemType Directory -Force -Path bin
+& "C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot\bin\javac.exe" -cp "lib\sqlite-jdbc-3.54.1.0.jar" -d bin -sourcepath . (Get-ChildItem models,database,dao,services,ui,src -Recurse -Filter *.java).FullName
 ```
 
-The -d bin option instructs the Java compiler to place compiled .class files inside the bin directory.
+Run the application:
 
-### Running the Main App
-After successful compilation, you can run the application by executing:
-
-
-```
-java --enable-native-access=ALL-UNNAMED \
--cp "bin:lib/*" \
-app.Main
-```
-
-### Running javadoc
-
-```
-javadoc -d docs -sourcepath .:src -subpackages models:dao:database:app -author -version
+```powershell
+& "C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot\bin\java.exe" --enable-native-access=ALL-UNNAMED -cp "bin;lib\*" app.Main
 ```
