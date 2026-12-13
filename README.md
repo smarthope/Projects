@@ -28,15 +28,24 @@ src/app/    Application entry point
 
 ## 4. Getting Started
 
-Compile the project:
+Open PowerShell in the project root directory, then compile the project:
 
 ```powershell
 New-Item -ItemType Directory -Force -Path bin
-& "C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot\bin\javac.exe" -cp "lib\sqlite-jdbc-3.54.1.0.jar" -d bin -sourcepath . (Get-ChildItem models,database,dao,services,ui,src -Recurse -Filter *.java).FullName
+& "C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot\bin\javac.exe" `
+  -cp "lib\sqlite-jdbc-3.54.1.0.jar" `
+  -d bin `
+  -sourcepath . `
+  (Get-ChildItem models,database,dao,services,ui,src -Recurse -Filter *.java).FullName
 ```
 
 Run the application:
 
 ```powershell
-& "C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot\bin\java.exe" --enable-native-access=ALL-UNNAMED -cp "bin;lib\*" app.Main
+& "C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot\bin\java.exe" `
+  --enable-native-access=ALL-UNNAMED `
+  -cp "bin;lib\*" `
+  app.Main
 ```
+
+On Windows, Java classpath entries are separated with a semicolon (`;`). Do not use Unix-style `:` separators or `\` line-continuation characters in PowerShell; the commands above use PowerShell backticks (`` ` ``) for line continuation.
